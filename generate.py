@@ -12,6 +12,7 @@ import io
 import json
 import os
 import re
+import shutil
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -374,6 +375,8 @@ def main():
     news = fetch_news(cfg.get('news_source', '中新网要闻'), cfg.get('backup_news_sources', []))
 
     DIST.mkdir(parents=True, exist_ok=True)
+    if (BASE / 'note.html').is_file():
+        shutil.copy2(BASE / 'note.html', DIST / 'note.html')
     save_eink(render_daily(W, H, we, news, now), DIST / 'daily.png')
     save_eink(render_news(W, H, news, now), DIST / 'news.png')
     save_eink(render_weather(W, H, we, now), DIST / 'weather.png')

@@ -1,6 +1,8 @@
 name: Update Kindle Daily News & Weather
 
 on:
+  push:
+    branches: [ main ]
   schedule:
     # Run every hour between 06:15 and 23:15 Beijing time (UTC 22:15 - 15:15)
     - cron: '15 0-15,22-23 * * *'

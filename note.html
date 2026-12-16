@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>墨境 · 隔空传纸条</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f4f1;color:#1c1d1c;padding:18px 14px 44px;max-width:480px;margin:0 auto}
+h1{font-size:22px;font-weight:700;letter-spacing:.5px;margin-bottom:4px}
+.sub{font-size:13px;color:#666;margin-bottom:16px}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.06);margin-bottom:14px}
+.card-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.card-hd h2{font-size:16px;font-weight:700}
+.badge{font-size:12px;padding:3px 9px;border-radius:999px;background:#efefef;color:#333;font-weight:600}
+textarea,input{width:100%;border:1.5px solid #d4d4d0;border-radius:10px;padding:10px 12px;font-size:15px;font-family:inherit;background:#fff;color:#1c1d1c}
+textarea{resize:vertical;line-height:1.55}
+input{height:40px;margin-top:8px}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.chip{padding:6px 11px;border-radius:8px;border:1px solid #ccc;background:#fafafa;font-size:13px;color:#333;cursor:pointer;font-weight:500}
+.chip.on{background:#1c1d1c;color:#fff;border-color:#1c1d1c;font-weight:600}
+.btn{flex:1;height:44px;border-radius:10px;border:1.5px solid #1c1d1c;background:#fff;color:#1c1d1c;font-size:15px;font-weight:600;cursor:pointer}
+.btn.sm{height:34px;font-size:13px;border-radius:8px;border-width:1px;flex:0 0 auto;padding:0 12px}
+.btn.primary{background:#1c1d1c;color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.preview-box{width:100%;aspect-ratio:1072/1448;border:2px solid #222;border-radius:10px;overflow:hidden;background:#f7f7f5;margin-top:12px}
+.preview-box canvas{width:100%;height:100%;display:block}
+#status{margin-top:10px;font-size:13px;min-height:20px;text-align:center;font-weight:500;color:#222}
+.tip{font-size:12px;color:#666;line-height:1.6;margin-top:6px}
+details summary{font-size:14px;font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details summary::-webkit-details-marker{display:none}
+</style>
+</head>
+<body>
+<h1>墨境 · 隔空传纸条</h1>
+<p class="sub">手机 5G 随时随地发送文字到 Kindle（经由你的私有 GitHub 仓库，外人不可见）</p>
+
+<div class="card">
+  <div class="card-hd">
+    <h2>写一张纸条</h2>
+    <span class="badge">私有加密通道</span>
+  </div>
+  <textarea id="noteText" rows="3" placeholder="写几句话，例如：别忘了晚上买牛奶 / 4点开会 / 喝杯水休息下…"></textarea>
+
+  <div class="row">
+    <div class="chips" id="durChips">
+      <button class="chip" data-sec="120" type="button">2分钟</button>
+      <button class="chip on" data-sec="300" type="button">5分钟</button>
+      <button class="chip" data-sec="600" type="button">10分钟</button>
+      <button class="chip" data-sec="1800" type="button">30分钟</button>
+    </div>
+    <button class="btn sm" id="themeBtn" type="button">宣纸白底</button>
+  </div>
+
+  <div class="row">
+    <button class="btn primary" id="sendBtn" type="button">隔空发送到 Kindle</button>
+  </div>
+  <div id="status"></div>
+
+  <div class="preview-box"><canvas id="cv" width="1072" height="1448"></canvas></div>
+</div>
+
+<div class="card">
+  <details id="cfgDetails">
+    <summary>
+      <span>私有仓库与密钥配置（仅存本机浏览器）</span>
+      <span class="badge" id="cfgBadge">未配置</span>
+    </summary>
+    <p class="tip">以下信息只保存在你当前手机浏览器的本地存储中，不会上传到任何公开页面。</p>
+    <input id="repoInput" type="text" placeholder="私有仓库，如：jiaoyao08-arch/kindle-private-note">
+    <input id="tokenInput" type="password" placeholder="GitHub Token（github_pat_...）">
+    <div class="row">
+      <button class="btn sm primary" id="saveCfgBtn" type="button" style="flex:1;height:38px">保存到本机浏览器</button>
+    </div>
+  </details>
+</div>
+
+<script>
+(function(){
+  const W = 1072, H = 1448;
+  const cv = document.getElementById('cv');
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  const noteText = document.getElementById('noteText');
+  const durChips = document.getElementById('durChips');
+  const themeBtn = document.getElementById('themeBtn');
+  const sendBtn = document.getElementById('sendBtn');
+  const statusEl = document.getElementById('status');
+  const repoInput = document.getElementById('repoInput');
+  const tokenInput = document.getElementById('tokenInput');
+  const saveCfgBtn = document.getElementById('saveCfgBtn');
+  const cfgBadge = document.getElementById('cfgBadge');
+  const cfgDetails = document.getElementById('cfgDetails');
+
+  let noteSec = 300, noteDark = false;
+
+  // Load saved local config
+  repoInput.value = localStorage.getItem('mj_priv_repo') || 'jiaoyao08-arch/kindle-private-note';
+  tokenInput.value = localStorage.getItem('mj_priv_token') || '';
+  function refreshCfgBadge() {
+    const ok = repoInput.value.trim().includes('/') && tokenInput.value.trim().length > 10;
+    cfgBadge.textContent = ok ? '已就绪' : '需填写 Token';
+    if (!ok) cfgDetails.open = true;
+  }
+  refreshCfgBadge();
+
+  saveCfgBtn.onclick = () => {
+    localStorage.setItem('mj_priv_repo', repoInput.value.trim());
+    localStorage.setItem('mj_priv_token', tokenInput.value.trim());
+    refreshCfgBadge();
+    cfgDetails.open = false;
+    statusEl.textContent = '✅ 配置已保存到本机浏览器';
+  };
+
+  durChips.addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    noteSec = parseInt(b.dataset.sec, 10) || 300;
+    durChips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b));
+    renderPreview();
+  });
+  themeBtn.onclick = () => {
+    noteDark = !noteDark;
+    themeBtn.textContent = noteDark ? '醒目黑底' : '宣纸白底';
+    renderPreview();
+  };
+  noteText.addEventListener('input', renderPreview);
+
+  function renderPreview() {
+    const bgCol = noteDark ? '#111111' : '#f7f7f5';
+    const fgCol = noteDark ? '#f7f7f5' : '#141414';
+    const subCol = noteDark ? '#aaaaaa' : '#666666';
+    const lineCol = noteDark ? '#444444' : '#cccccc';
+
+    g.fillStyle = bgCol;
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = fgCol;
+    g.lineWidth = 4;
+    g.strokeRect(48, 48, W - 96, H - 96);
+
+    const now = new Date();
+    const pad = n => (n < 10 ? '0' : '') + n;
+    const stamp = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    const mins = Math.round(noteSec / 60);
+
+    g.fillStyle = subCol;
+    g.font = '600 32px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+    g.textAlign = 'left';
+    g.textBaseline = 'top';
+    g.fillText('墨 境 · 隔 空 纸 条', 88, 92);
+    g.textAlign = 'right';
+    g.fillText(stamp + '  ·  展示 ' + mins + ' 分钟', W - 88, 92);
+    g.fillStyle = lineCol;
+    g.fillRect(88, 148, W - 176, 2);
+
+    const clean = (noteText.value || '').trim() || '在此输入你想传给 Kindle 的几句话';
+    let fontSize = clean.length <= 8 ? 124 : clean.length <= 18 ? 96 : clean.length <= 40 ? 74 : clean.length <= 80 ? 58 : 46;
+    const maxW = W - 192;
+    g.font = '700 ' + fontSize + 'px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+
+    const lines = [];
+    for (const para of clean.split(/\r?\n/)) {
+      let cur = '';
+      for (const ch of Array.from(para)) {
+        if (g.measureText(cur + ch).width <= maxW) cur += ch;
+        else { if (cur) lines.push(cur); cur = ch; }
+      }
+      if (cur || para === '') lines.push(cur);
+    }
+    const lineH = Math.round(fontSize * 1.42);
+    const totalH = lines.length * lineH;
+    let y0 = Math.max(210, Math.round((H - totalH) / 2));
+
+    g.fillStyle = (noteText.value || '').trim() ? fgCol : subCol;
+    g.textAlign = 'center';
+    g.textBaseline = 'top';
+    for (let i = 0; i < lines.length && y0 + i * lineH < H - 200; i++) {
+      g.fillText(lines[i], W / 2, y0 + i * lineH);
+    }
+
+    g.fillStyle = lineCol;
+    g.fillRect(88, H - 150, W - 176, 2);
+    g.fillStyle = subCol;
+    g.font = '500 28px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+    g.textAlign = 'center';
+    g.fillText(mins + ' 分钟后自动恢复你的日常屏保', W / 2, H - 118);
+  }
+
+  // Fast 8-bit 16-level E-ink grayscale PNG encoder
+  const crcTable = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1); crcTable[n] = c >>> 0; }
+  function crc32(b) { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = crcTable[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+  function adler32(b) { let a = 1, s = 0; for (let i = 0; i < b.length; i++) { a = (a + b[i]) % 65521; s = (s + a) % 65521; } return ((s << 16) | a) >>> 0; }
+  function u32be(v) { return new Uint8Array([(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255]); }
+  function concat(arrs) { let t = 0; for (const a of arrs) t += a.length; const o = new Uint8Array(t); let off = 0; for (const a of arrs) { o.set(a, off); off += a.length; } return o; }
+  function makeChunk(ts, data) { const t = new Uint8Array([ts.charCodeAt(0), ts.charCodeAt(1), ts.charCodeAt(2), ts.charCodeAt(3)]); const body = concat([t, data]); return concat([u32be(data.length), body, u32be(crc32(body))]); }
+  async function zlibCompress(raw) {
+    if (typeof CompressionStream !== 'undefined') {
+      try {
+        const cs = new CompressionStream('deflate');
+        const readPromise = new Response(cs.readable).arrayBuffer();
+        const writer = cs.writable.getWriter();
+        for (let off = 0; off < raw.length; off += 65536) await writer.write(raw.subarray(off, Math.min(raw.length, off + 65536)));
+        await writer.close();
+        const buf = await readPromise;
+        if (buf.byteLength > 8) return new Uint8Array(buf);
+      } catch (e) {}
+    }
+    const parts = [new Uint8Array([0x78, 0x01])];
+    for (let off = 0; off < raw.length; off += 65535) {
+      const end = Math.min(raw.length, off + 65535), len = end - off, bf = end === raw.length ? 1 : 0, nl = (~len) & 0xffff;
+      parts.push(new Uint8Array([bf, len & 255, (len >>> 8) & 255, nl & 255, (nl >>> 8) & 255]));
+      parts.push(raw.subarray(off, end));
+    }
+    parts.push(u32be(adler32(raw)));
+    return concat(parts);
+  }
+  async function encodeGray8Png() {
+    const rgba = g.getImageData(0, 0, W, H).data;
+    const raw = new Uint8Array(H * (W + 1));
+    let src = 0, dst = 0;
+    for (let y = 0; y < H; y++) {
+      raw[dst++] = 1; let prev = 0;
+      for (let x = 0; x < W; x++) { const q = Math.round(rgba[src] / 17) * 17; raw[dst++] = (q - prev) & 255; prev = q; src += 4; }
+    }
+    const ihdr = concat([u32be(W), u32be(H), new Uint8Array([8, 0, 0, 0, 0])]);
+    const idat = await zlibCompress(raw);
+    return concat([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), makeChunk('IHDR', ihdr), makeChunk('IDAT', idat), makeChunk('IEND', new Uint8Array(0))]);
+  }
+  function bytesToBase64(bytes) {
+    let bin = '';
+    const CHUNK = 0x8000;
+    for (let i = 0; i < bytes.length; i += CHUNK) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+    }
+    return btoa(bin);
+  }
+
+  async function githubPutFile(repo, token, path, base64Content, message) {
+    const api = 'https://api.github.com/repos/' + repo + '/contents/' + path;
+    const headers = {
+      'Authorization': 'Bearer ' + token,
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      'Content-Type': 'application/json'
+    };
+    let sha = undefined;
+    const getRes = await fetch(api + '?t=' + Date.now(), { headers });
+    if (getRes.ok) {
+      const info = await getRes.json();
+      sha = info.sha;
+    } else if (getRes.status !== 404) {
+      throw new Error('读取仓库失败 HTTP ' + getRes.status + '（请检查仓库名和 Token 权限）');
+    }
+    const payload = { message, content: base64Content };
+    if (sha) payload.sha = sha;
+    const putRes = await fetch(api, { method: 'PUT', headers, body: JSON.stringify(payload) });
+    if (!putRes.ok) {
+      const errTxt = await putRes.text().catch(() => '');
+      throw new Error('写入失败 HTTP ' + putRes.status + ' ' + errTxt.slice(0, 120));
+    }
+  }
+
+  sendBtn.onclick = async () => {
+    const txt = (noteText.value || '').trim();
+    if (!txt) { statusEl.textContent = '请先输入几句话'; return; }
+    const repo = repoInput.value.trim();
+    const token = tokenInput.value.trim();
+    if (!repo.includes('/') || token.length < 10) {
+      cfgDetails.open = true;
+      statusEl.textContent = '请先在下方填好私有仓库名和 GitHub Token';
+      return;
+    }
+    localStorage.setItem('mj_priv_repo', repo);
+    localStorage.setItem('mj_priv_token', token);
+    refreshCfgBadge();
+
+    sendBtn.disabled = true;
+    statusEl.textContent = '正在生成灰度图并加密上传到私有仓库…';
+    try {
+      renderPreview();
+      const pngBytes = await encodeGray8Png();
+      const kb = Math.round(pngBytes.length / 1024);
+      const id = Date.now();
+      // 1) Upload note.png first so when Kindle sees new id in note.json, note.png is already ready!
+      await githubPutFile(repo, token, 'note.png', bytesToBase64(pngBytes), 'note ' + id);
+      // 2) Upload tiny note.json metadata (id, duration sec, unix timestamp)
+      const meta = JSON.stringify({ id: id, sec: noteSec, ts: Math.floor(id / 1000) });
+      const metaBytes = new TextEncoder().encode(meta);
+      await githubPutFile(repo, token, 'note.json', bytesToBase64(metaBytes), 'note meta ' + id);
+
+      const mins = Math.round(noteSec / 60);
+      statusEl.textContent = '✅ 已隔空发出（' + kb + ' KB）！Kindle 下次唤醒即展示 ' + mins + ' 分钟并自动复原';
+    } catch (e) {
+      statusEl.textContent = '❌ 发送失败：' + e.message;
+    } finally {
+      sendBtn.disabled = false;
+    }
+  };
+
+  renderPreview();
+})();
+</script>
+</body>
+</html>
