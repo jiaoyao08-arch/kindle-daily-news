@@ -2,187 +2,619 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>墨境 · 隔空传纸条</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f7f2">
+<title>墨境 · 隔空纸条</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f4f1;color:#1c1d1c;padding:18px 14px 44px;max-width:480px;margin:0 auto}
-h1{font-size:22px;font-weight:700;letter-spacing:.5px;margin-bottom:4px}
-.sub{font-size:13px;color:#666;margin-bottom:16px}
-.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.06);margin-bottom:14px}
-.card-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.card-hd h2{font-size:16px;font-weight:700}
-.badge{font-size:12px;padding:3px 9px;border-radius:999px;background:#efefef;color:#333;font-weight:600}
-textarea,input{width:100%;border:1.5px solid #d4d4d0;border-radius:10px;padding:10px 12px;font-size:15px;font-family:inherit;background:#fff;color:#1c1d1c}
-textarea{resize:vertical;line-height:1.55}
-input{height:40px;margin-top:8px}
-.row{display:flex;gap:8px;align-items:center;margin-top:10px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
-.chip{padding:6px 11px;border-radius:8px;border:1px solid #ccc;background:#fafafa;font-size:13px;color:#333;cursor:pointer;font-weight:500}
-.chip.on{background:#1c1d1c;color:#fff;border-color:#1c1d1c;font-weight:600}
-.btn{flex:1;height:44px;border-radius:10px;border:1.5px solid #1c1d1c;background:#fff;color:#1c1d1c;font-size:15px;font-weight:600;cursor:pointer}
-.btn.sm{height:34px;font-size:13px;border-radius:8px;border-width:1px;flex:0 0 auto;padding:0 12px}
-.btn.primary{background:#1c1d1c;color:#fff}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.preview-box{width:100%;aspect-ratio:1072/1448;border:2px solid #222;border-radius:10px;overflow:hidden;background:#f7f7f5;margin-top:12px}
-.preview-box canvas{width:100%;height:100%;display:block}
-#status{margin-top:10px;font-size:13px;min-height:20px;text-align:center;font-weight:500;color:#222}
-.tip{font-size:12px;color:#666;line-height:1.6;margin-top:6px}
-details summary{font-size:14px;font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
-details summary::-webkit-details-marker{display:none}
+:root{--ink:#202f29;--dim:#68716b;--edge:#dcded5;--green:#245745;--accent:#af472d;--paper:#f8f7f2;--serif:"Songti SC","STSong","SimSun",serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%;padding:0 max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+button,textarea,input{font:inherit;color:inherit}
+button{border:0;padding:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus,textarea:focus{outline:2px solid var(--green);outline-offset:3px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65;flex:none}
+h1,h2,p{margin:0}
+header,main{max-width:1024px;margin:auto}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{border-bottom:1px solid var(--edge);padding:26px 0 22px}
+h1{display:flex;align-items:center;gap:12px;font:700 25px/1.2 var(--serif);letter-spacing:2px}
+.seal{display:grid;place-content:center;background:#b74831;border-radius:5px 4px 6px 3px;color:#fffaf3;font:600 23px/1 "KaiTi","Kaiti SC",var(--serif);width:35px;height:35px;letter-spacing:0;transform:rotate(-4deg);outline:1px solid #fff8ed;outline-offset:-3px}
+h1 small{font:500 14px/1 var(--serif);border-left:1px solid #c9cbc2;padding-left:13px;color:var(--dim);letter-spacing:1px}
+#settingsBtn{font-size:14px;padding:8px 12px;border:1px solid var(--edge);border-radius:24px}
+#settingsBtn.empty:after{content:"";width:6px;height:6px;background:var(--accent);border-radius:50%}
+main{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(26px,5.2vw,68px);padding-top:34px}
+section,.preview{min-width:0}
+.line{min-height:32px}
+h2,.label{font-size:15px;font-weight:600;letter-spacing:.5px}
+h2{font-size:17px}
+.quiet{min-height:34px;color:var(--dim);font-size:13px}
+.quiet svg{width:16px;height:16px}
+#editor{position:relative}
+textarea,input{display:block;width:100%;border:1px solid #d7dad0;background:#fffefa;border-radius:12px;font-size:16px}
+textarea{margin-top:10px;padding:16px 18px 34px;resize:vertical;line-height:1.75;font-size:18px;min-height:102px;height:162px;box-shadow:0 2px 4px #3c422806}
+textarea::placeholder,input::placeholder{color:#93998f}
+textarea:focus,input:focus{outline:0;border-color:var(--green);box-shadow:0 0 0 3px #25594b0e}
+#count{position:absolute;right:14px;bottom:9px;color:var(--dim);font-size:12px;background:#fffefa;padding:0 3px;pointer-events:none}
+#fitError,.error{color:#9f321c!important}
+#fitError{font-size:13px;margin-top:8px}
+.stationery{margin:20px 0 24px}
+#styles{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(8px,1vw,16px);margin-top:8px}
+#styles button{flex-flow:column nowrap;min-width:0;color:var(--dim);font-size:13px;position:relative;gap:7px}
+#styles canvas{display:block;width:100%;height:auto;aspect-ratio:1072/1448;border-radius:4px;box-shadow:0 1px 3px #20291d1c;outline:1px solid #29382b1f}
+#styles [aria-pressed=true]{color:var(--green);font-weight:650}
+#styles [aria-pressed=true] canvas{outline:2px solid var(--green);outline-offset:2px}
+#invert[aria-pressed=true]{color:var(--green);font-weight:650}
+.choice{display:flex;align-items:center;gap:14px;margin-top:14px}
+.choice .label{width:4.4em;flex:none}
+.group{display:flex;gap:6px;flex:1}
+.group button{flex:1;font-size:14px;min-height:40px;border:1px solid var(--edge);border-radius:9px;background:#fffefa;white-space:nowrap}
+.group button[aria-pressed=true]{border-color:#779a88;background:#e0ebe3;color:#174835;font-weight:600}
+.group svg{width:17px;height:17px}
+.primary{background:var(--green);color:white;letter-spacing:.4px;min-height:48px;font-size:16px;font-weight:600;border-radius:11px;width:100%;gap:9px}
+#sendBtn{margin-top:26px}
+#sendBtn svg{width:20px;height:20px}
+#status{font-size:13px;color:var(--green);margin-top:9px;text-align:center}
+#status:empty{margin:0}
+.preview .line{margin-bottom:10px}
+#flip{font-size:13px;color:var(--green);padding:4px 7px;border-radius:6px;background:#e4ece6;min-height:34px}
+#flip svg{width:15px}
+.tools{display:flex;gap:14px}
+#mount{background:#eaeae2;border:1px solid #dedfd5;border-radius:16px;display:grid;place-items:center;min-height:510px;height:clamp(510px,64vh,570px);padding:25px 20px}
+#previewBtn{display:block;max-width:100%;cursor:zoom-in;box-shadow:0 2px 3px #31301e1c,0 13px 25px -7px #323c2a36}
+#cv{display:block;width:100%;height:auto}
+#mount:not(.wide) #previewBtn{width:clamp(335px,calc(47.38vh - 42px),380px)}
+#mount.wide #previewBtn{width:100%}
+#previewCaption{text-align:center;font-size:13px;color:var(--dim);margin-top:12px}
+dialog{padding:24px;border-radius:18px;width:min(400px,94%);max-height:92dvh;border:none;color:inherit;background:var(--paper);box-shadow:0 20px 100px #0002}
+dialog::backdrop{background:#111e19a8}
+dialog label{display:block;margin:14px 0 6px;font-size:14px}
+input{height:45px;padding:0 12px;border-radius:8px}
+dialog p{font-size:13px;color:var(--dim);margin:12px 0 18px}
+#cfgError{margin:0 0 12px}
+.close{width:34px;height:34px}
+#zoom{background:transparent;width:100%;max-width:100%;max-height:100%;padding:0;box-shadow:none;overflow:visible}
+#zoom button{width:100%;cursor:zoom-out;display:block}
+#zoom canvas{display:block;margin:auto;max-width:94vw;max-height:86vh;max-height:86dvh;width:auto;height:auto}
+#zoom span{display:block;margin:10px auto 0;color:white;font-size:13px}
+body.focus{overflow:hidden}
+.focus #editor{position:fixed;inset:0;z-index:5;padding:12px max(18px,env(safe-area-inset-right)) 16px max(18px,env(safe-area-inset-left));display:flex;flex-direction:column;top:var(--top,0px);height:var(--height,100dvh);background:var(--paper)}
+.focus textarea{flex:1;min-height:45px;resize:none;font-size:19px}
+.focus #count{bottom:22px;right:max(32px,calc(env(safe-area-inset-right) + 12px))}
+.focus #expand{color:var(--green);font-size:16px;font-weight:600;padding:0 12px}
+@media(hover:hover){
+  .primary:hover{background:#163f32}
+  button.quiet:hover,#settingsBtn:hover{color:var(--green);background:#e7ece5}
+  #styles button:hover canvas,.group button:hover{outline:1px solid var(--green);outline-offset:1px}
+}
+@media(max-width:850px){
+  main{gap:24px;grid-template-columns:1.16fr 1fr;padding-top:20px}
+  header{padding:14px 0}
+  .choice{gap:8px}
+  .group button{font-size:13px}
+  #styles{gap:9px}
+  .tools{gap:8px}
+  #mount{min-height:0;height:430px;padding:16px}
+  #mount:not(.wide) #previewBtn{width:289px}
+}
+@media(max-width:659px) and (orientation:portrait),(max-width:579px){
+  header,main{max-width:480px}
+  h1{gap:9px;font-size:21px}
+  h1 small{font-size:13px;padding-left:10px}
+  .seal{width:31px;height:31px;font-size:20px}
+  #settingsBtn{padding:6px 9px;font-size:13px}
+  main{display:flex;flex-direction:column;gap:16px;padding-top:12px}
+  textarea{margin-top:5px;padding:10px 12px 28px;height:112px;font-size:17px}
+  .stationery{margin:10px 0 12px}
+  #styles{margin-top:5px;gap:10px}
+  #styles button{font-size:12px;gap:5px}
+  .choice{margin-top:10px}
+  .choice .label{font-size:14px}
+  .group button{min-height:38px}
+  #sendBtn{margin-top:16px;min-height:46px}
+  #mount{padding:15px;height:auto}
+  #mount:not(.wide) #previewBtn{width:min(100%,260px)}
+  .preview .line{margin-bottom:5px}
+}
+@media(orientation:landscape) and (min-width:580px) and (max-height:600px){
+  header{padding:7px 0}
+  main{grid-template-columns:1.25fr 1fr;gap:22px;padding-top:8px}
+  h1{font-size:20px}
+  .seal{height:30px;width:30px;font-size:20px}
+  textarea{height:104px;margin-top:4px;padding:8px 12px 26px}
+  .stationery{margin:6px 0 10px}
+  #styles{gap:14px;margin-top:5px}
+  #styles canvas{max-width:46px}
+  .choice{margin-top:8px}
+  #sendBtn{margin-top:12px}
+  .preview{position:sticky;top:8px;align-self:start}
+  .preview .line{margin-bottom:4px}
+  #mount{height:clamp(180px,calc(100dvh - 138px),430px);min-height:0;padding:10px}
+  #mount:not(.wide) #previewBtn{width:clamp(114px,calc(74dvh - 120px),300px)}
+  #mount.wide #previewBtn{width:min(100%,clamp(206px,calc(135dvh - 218px),540px))}
+  #previewCaption{margin-top:5px}
+  .focus #editor{padding-top:2px;padding-bottom:5px}
+  .focus #count{bottom:10px}
+}
+@media(max-width:360px){
+  body{padding-left:12px;padding-right:12px}
+  h1 small{display:none}
+  #styles{gap:8px}
+  #styles button{font-size:11px}
+  .group{gap:4px}
+  .group button{font-size:12px}
+}
 </style>
 </head>
 <body>
-<h1>墨境 · 隔空传纸条</h1>
-<p class="sub">手机 5G 随时随地发送文字到 Kindle（经由你的私有 GitHub 仓库，外人不可见）</p>
-
-<div class="card">
-  <div class="card-hd">
-    <h2>写一张纸条</h2>
-    <span class="badge">私有加密通道</span>
-  </div>
-  <textarea id="noteText" rows="3" placeholder="写几句话，例如：别忘了晚上买牛奶 / 4点开会 / 喝杯水休息下…"></textarea>
-
-  <div class="row">
-    <div class="chips" id="durChips">
-      <button class="chip" data-sec="120" type="button">2分钟</button>
-      <button class="chip on" data-sec="300" type="button">5分钟</button>
-      <button class="chip" data-sec="600" type="button">10分钟</button>
-      <button class="chip" data-sec="1800" type="button">30分钟</button>
+<header>
+  <h1><span class="seal" aria-hidden="true">墨</span>隔空纸条<small>墨境</small></h1>
+  <button id="settingsBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 7h8m4 0h4M4 17h4m4 0h8"/><circle cx="14" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg>发送设置</button>
+</header>
+<main>
+  <section aria-label="编辑纸条">
+    <div id="editor">
+      <div class="line">
+        <h2><label for="noteText">写纸条</label></h2>
+        <button id="expand" class="quiet" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></svg><span>全屏输入</span></button>
+      </div>
+      <textarea id="noteText" placeholder="写下想传给对方的话…" aria-describedby="fitError" rows="4"></textarea>
+      <span id="count">0 字</span>
     </div>
-    <button class="btn sm" id="themeBtn" type="button">宣纸白底</button>
-  </div>
-
-  <div class="row">
-    <button class="btn primary" id="sendBtn" type="button">隔空发送到 Kindle</button>
-  </div>
-  <div id="status"></div>
-
-  <div class="preview-box"><canvas id="cv" width="1072" height="1448"></canvas></div>
-</div>
-
-<div class="card">
-  <details id="cfgDetails">
-    <summary>
-      <span>私有仓库与密钥配置（仅存本机浏览器）</span>
-      <span class="badge" id="cfgBadge">未配置</span>
-    </summary>
-    <p class="tip">以下信息只保存在你当前手机浏览器的本地存储中，不会上传到任何公开页面。</p>
-    <input id="repoInput" type="text" placeholder="私有仓库，如：jiaoyao08-arch/kindle-private-note">
-    <input id="tokenInput" type="password" placeholder="GitHub Token（github_pat_...）">
-    <div class="row">
-      <button class="btn sm primary" id="saveCfgBtn" type="button" style="flex:1;height:38px">保存到本机浏览器</button>
+    <p id="fitError" role="alert" hidden>这张纸放不下全文，请减少文字或换行。</p>
+    <div class="stationery">
+      <div class="line">
+        <span class="label">信纸样式</span>
+        <button id="invert" class="quiet" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>反色</button>
+      </div>
+      <div id="styles" role="group" aria-label="信纸样式"></div>
     </div>
-  </details>
-</div>
-
+    <div class="choice">
+      <span class="label">纸条方向</span>
+      <div class="group" id="direction" role="group" aria-label="Kindle 纸条方向">
+        <button data-orientation="portrait"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 19h2"/></svg>竖屏</button>
+        <button data-orientation="landscape"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M19 11v2"/></svg>横屏</button>
+      </div>
+    </div>
+    <div class="choice">
+      <span class="label">显示时长</span>
+      <div class="group" id="durChips" role="group" aria-label="显示时长">
+        <button data-sec="120">2 分钟</button><button data-sec="300">5 分钟</button><button data-sec="600">10 分钟</button><button data-sec="1800">30 分钟</button>
+      </div>
+    </div>
+    <button class="primary" id="sendBtn"><svg viewBox="0 0 24 24"><path d="m21 3-7 18-3.5-7.5L3 10Z M10.5 13.5 21 3"/></svg>发送到 Kindle</button>
+    <p id="status" role="status"></p>
+  </section>
+  <section class="preview" aria-label="预览">
+    <div class="line">
+      <h2>Kindle 预览</h2>
+      <div class="tools">
+        <button id="flip" title="切换充电口方向" hidden><svg viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg><span>充电口朝右</span></button>
+        <button class="quiet" id="zoomBtn"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 7v6M7 10h6"/></svg>放大</button>
+      </div>
+    </div>
+    <div id="mount"><button id="previewBtn" aria-label="放大纸条预览"><canvas id="cv" width="1072" height="1448"></canvas></button></div>
+    <p id="previewCaption"></p>
+  </section>
+</main>
+<dialog id="zoom" aria-label="纸条大图">
+  <button aria-label="关闭预览"><canvas></canvas><span>轻触收起</span></button>
+</dialog>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div class="line">
+    <h2 id="settingsTitle">发送设置</h2>
+    <button class="close" aria-label="关闭设置"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+  </div>
+  <label for="repoInput">GitHub 私有仓库</label>
+  <input id="repoInput" type="text" placeholder="用户名/仓库名" autocapitalize="none" autocomplete="off" spellcheck="false">
+  <label for="tokenInput">GitHub Token</label>
+  <input id="tokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="填写仓库访问令牌">
+  <p>设置保存在此浏览器。发送时会用令牌将纸条图片和显示时长写入你的私有仓库。</p>
+  <p id="cfgError" class="error" role="alert" hidden></p>
+  <button id="saveCfgBtn" class="primary">保存设置</button>
+</dialog>
 <script>
 (function(){
+  'use strict';
   const W = 1072, H = 1448;
-  const cv = document.getElementById('cv');
-  const g = cv.getContext('2d', { willReadFrequently: true });
-  const noteText = document.getElementById('noteText');
-  const durChips = document.getElementById('durChips');
-  const themeBtn = document.getElementById('themeBtn');
-  const sendBtn = document.getElementById('sendBtn');
-  const statusEl = document.getElementById('status');
-  const repoInput = document.getElementById('repoInput');
-  const tokenInput = document.getElementById('tokenInput');
-  const saveCfgBtn = document.getElementById('saveCfgBtn');
-  const cfgBadge = document.getElementById('cfgBadge');
-  const cfgDetails = document.getElementById('cfgDetails');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), noteText = $('noteText'), statusEl = $('status'), sendBtn = $('sendBtn');
+  const settings = $('settings'), repoInput = $('repoInput'), tokenInput = $('tokenInput');
+  const sans = '-apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+  const serif = '"Songti SC","STSong","SimSun",serif';
+  const brush = '"Kaiti SC","STKaiti","KaiTi",' + serif;
+  const papers = { ink:'远山', plain:'素笺', letter:'邮笺', bloom:'花语', memo:'便签', night:'星夜' };
 
-  let noteSec = 300, noteDark = false;
+  // All templates are drawn in reading orientation, with a safe text area
+  // above and below the illustrations. Thumbnails use this same renderer.
+  function drawPaper(canvas, style, wide, text, date, small = false) {
+    const w = wide ? H : W, h = wide ? W : H;
+    canvas.width = small ? 214 : w;
+    canvas.height = small ? 290 : h;
+    const c = canvas.getContext('2d');
+    c.scale(canvas.width / w, canvas.height / h);
+    let seed = 4729;
+    function rand() { seed = seed * 16807 % 2147483647; return seed / 2147483647; }
+    const fg = style === 'night' ? '#fff' : '#111';
+    const dim = style === 'night' ? '#bbb' : '#555';
+    const pad = n => String(n).padStart(2,'0');
+    const monthDay = pad(date.getMonth()+1) + ' / ' + pad(date.getDate());
+    const stamp = pad(date.getHours()) + ':' + pad(date.getMinutes());
+    const pen = (x,y,ex,ey,color='#333',width=3) => {
+      c.strokeStyle=color; c.lineWidth=width; c.beginPath(); c.moveTo(x,y); c.lineTo(ex,ey); c.stroke();
+    };
+    function disc(x,y,r,color) {
+      c.fillStyle=color; c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill();
+    }
+    function label(str,x,y,size,align='center',color=dim,font=sans,weight=500) {
+      c.font=weight+' '+size+'px '+font;
+      c.fillStyle=color; c.textBaseline='middle'; c.textAlign=align; c.fillText(str,x,y);
+    }
+    function seal(x,y) {
+      c.save(); c.translate(x,y); c.rotate(-.065);
+      c.fillStyle='#444'; c.fillRect(-29,-29,58,58);
+      c.strokeStyle='#fff'; c.lineWidth=2; c.strokeRect(-24,-24,48,48);
+      label('墨',0,1,40,'center','#fff',brush,600); c.restore();
+    }
+    function inkHills() {
+      const base=h-36;
+      disc(w*.76,wide ? 143 : 177,wide ? 69 : 91,'#ddd');
+      for (const [x,y,k] of [[.62,0,1],[.57,27,.6],[.68,-26,.72]]) {
+        c.save(); c.translate(x*w, (wide ? 133 : 162)+y); c.scale(k,k);
+        c.fillStyle='#444'; c.beginPath(); c.moveTo(-37,-13);
+        c.quadraticCurveTo(-10,-9,0,3); c.quadraticCurveTo(10,-12,34,-16);
+        c.quadraticCurveTo(13,-7,1,11); c.quadraticCurveTo(-10,-2,-37,-13); c.fill(); c.restore();
+      }
+      // Layer mineral-gray ridges fading into a lake.
+      const ridges=[
+        [[.23,.17,.21,.15,.12,.125,.16,.14,.235,.205,.26],170,249],
+        [[.20,.15,.16,.105,.09,.075,.12,.11,.17,.115,.15],116,247],
+        [[.14,.11,.07,.065,.023,.035,.05,.084,.07,.12,.17],59,238],
+        [[.083,.055,.036,.012,0,-.012,-.01,.005,.037,.043,.086],23,140]
+      ];
+      const scale=wide ? 1072 : 1350;
+      for (const [profile,top,foot] of ridges) {
+        const wash=c.createLinearGradient(0,base-Math.max(...profile)*scale,0,base);
+        wash.addColorStop(0,'rgb('+[top,top,top]+')');
+        wash.addColorStop(1,'rgb('+[foot,foot,foot]+')');
+        c.fillStyle=wash; c.beginPath(); c.moveTo(0,base);
+        let jitter=0;
+        for (let x=0;x<=w;x+=2) {
+          const t=x/w*10, i=Math.min(9,Math.floor(t));
+          const v=profile[i]+(profile[i+1]-profile[i])*(t-i);
+          jitter=jitter*.89+(rand()-.5)*5;
+          const y=base-v*scale+jitter+6*Math.sin(t*8)+3*Math.cos(t*15);
+          c.lineTo(x,Math.min(base,y));
+        }
+        c.lineTo(w,base); c.closePath(); c.fill();
+      }
+      for (let i=0;i<74;i++) {
+        const x=rand()*w, y=base+rand()*32;
+        pen(x,y,x+rand()*110,y,'#ccc',1+rand()*2);
+      }
+      c.save(); c.translate(w*.47,base-22);
+      c.fillStyle='#222'; c.beginPath(); c.moveTo(-73,-10);
+      c.quadraticCurveTo(2,5,73,-9); c.lineTo(54,7); c.lineTo(-50,7); c.fill();
+      c.beginPath(); c.ellipse(18,-3,29,19,0,Math.PI,Math.PI*2); c.fill();
+      disc(-29,-40,6,'#222'); pen(-29,-35,-35,-8,'#222',10);
+      pen(-30,-26,-14,-21); pen(-6,-32,-71,21,'#222',3); c.restore();
+      seal(112,113);
+    }
+    function blossom(x,y,angle,scale) {
+      c.save(); c.translate(x,y); c.rotate(angle); c.scale(scale,scale);
+      c.strokeStyle='#333'; c.lineWidth=3;
+      c.beginPath(); c.moveTo(0,0); c.bezierCurveTo(80,-13,150,-183,390,-217); c.stroke();
+      for (let i=0;i<9;i++) {
+        c.save(); const t=i/10;
+        c.translate(250*t+120*t*t,-40*t-410*t*t+237*t*t*t);
+        c.rotate(i%2 ? -1.6 : .02);
+        c.beginPath(); c.moveTo(0,0); c.bezierCurveTo(32,-36,84,-5,110,-7);
+        c.quadraticCurveTo(58,30,0,0); c.fillStyle=i%3?'#777':'#333'; c.fill();
+        pen(0,0,85,-6,'#f5f5f5',2); c.restore();
+      }
+      for (const [fx,fy,s] of [[182,-159,.93],[347,-212,.65],[254,-87,.52]]) {
+        c.save(); c.translate(fx,fy); c.scale(s,s);
+        for(let i=0;i<11;i++){
+          c.rotate(Math.PI*2/11); c.beginPath(); c.moveTo(0,0);
+          c.bezierCurveTo(-40,-57,-9,-108,13,-76); c.bezierCurveTo(31,-63,27,-26,0,0);
+          c.fillStyle='#fff'; c.fill(); c.strokeStyle='#333'; c.lineWidth=3; c.stroke();
+          pen(0,-16,3,-57,'#bbb',2);
+        }
+        disc(0,0,21,'#333');
+        for(let i=0;i<34;i++) disc((rand()-.5)*26,(rand()-.5)*26,1.7,'#ddd');
+        c.restore();
+      }
+      c.restore();
+    }
+    function nightSky() {
+      const sky=c.createLinearGradient(0,0,0,h);
+      sky.addColorStop(0,'#111'); sky.addColorStop(.65,'#222'); sky.addColorStop(1,'#777');
+      c.fillStyle=sky; c.fillRect(0,0,w,h);
+      for(let i=0;i<164;i++){
+        const x=rand()*w, y=rand()*h;
+        if(y>h*.2 && y<h*.8 && x>65 && x<w-65) continue;
+        const r=1.2+rand()*3;
+        disc(x,y,r,'#ddd');
+        if(i%6===0){pen(x-r*3,y,x+r*3,y,'#eee',2);pen(x,y-r*4,x,y+r*4,'#eee',2);}
+      }
+      const mx=.77*w, my=wide?133:174;
+      disc(mx,my,76,'#fff'); disc(mx-28,my-22,70,'#111');
+      for (let j=0;j<2;j++) {
+        const tone=j?'#111':'#333';
+        for (let x=0;x<=w+20;x+=12+rand()*21) {
+          const t=Math.abs(x/w-.5)*2, size=(.2+rand()*.75)*(72+t*t*200);
+          c.fillStyle=tone;
+          c.save(); c.translate(x,h-(j?0:42)); c.beginPath();
+          c.moveTo(0,-size);
+          for (const side of [1,-1]) {
+            c.moveTo(0,-size);
+            for(let i=1;i<=8;i++) {
+              c.lineTo(side*size*(.04+i*.022),size*(i*.13-1));
+              c.lineTo(side*size*(.01+i*.009),size*(i*.13-1.08));
+            }
+            c.lineTo(0,2); c.closePath();
+          }
+          c.fill(); c.restore();
+        }
+      }
+    }
+    c.fillStyle='#fff'; c.fillRect(0,0,w,h);
+    let top=168, bottom=h-168, inset=100;
+    let family=serif, weight=600, leading=1.48;
+    if(style==='ink') {
+      inkHills(); family=brush; top=wide?232:302; bottom=h-(wide?238:308);
+    } else if(style==='plain') {
+      c.strokeStyle='#333'; c.lineWidth=4; c.strokeRect(45,45,w-90,h-90);
+      c.lineWidth=1.8; c.strokeRect(58,58,w-116,h-116);
+      for(const x of [69,w-69]) for(const y of [69,h-69]) {
+        c.fillStyle='#fff'; c.fillRect(x-20,y-20,40,40);
+        c.strokeRect(x-14,y-14,28,28); c.fillStyle='#444'; c.fillRect(x-7,y-7,14,14);
+      }
+      label('墨 境   ·   素 笺',w/2,136,33,'center',dim,serif);
+      pen(w/2-80,183,w/2+80,183,'#999',2); seal(w/2,h-124);
+      top=216; bottom=h-200;
+    } else if(style==='letter') {
+      for (const y of [27,h-40]) for(let x=26;x<w-42;x+=54) {
+        pen(x,y+14,x+21,y,x%4?'#555':'#999',10);
+      }
+      for (let i=0;i<6;i++) {
+        c.strokeStyle='#333';c.lineWidth=3;c.strokeRect(78+i*46,89,32,42);
+        label((String(date.getFullYear()).slice(-2)+monthDay.replace(' / ','')).charAt(i),94+i*46,111,25,'center','#333','monospace');
+      }
+      const sx=w-159, sy=142;
+      c.save(); c.translate(sx,sy); c.rotate(.15);
+      c.strokeStyle='#444'; c.lineWidth=6; c.setLineDash([8,6]); c.strokeRect(-70,-76,140,152);
+      c.setLineDash([]); c.lineWidth=2; c.strokeRect(-59,-65,118,130);
+      c.beginPath(); c.moveTo(-49,-7); c.lineTo(45,-38); c.lineTo(23,32); c.lineTo(-49,-7); c.lineTo(-16,1); c.lineTo(45,-38); c.stroke();
+      label('MOJING',0,45,16); c.restore();
+      for(let i=0;i<3;i++) {
+        c.beginPath(); c.moveTo(sx-230,sy+i*14); c.bezierCurveTo(sx-146,sy-38+i*14,sx-115,sy+39+i*14,sx-32,sy+i*14); c.stroke();
+      }
+      label('墨 境 邮 局',w-78,h-104,28,'right',dim,serif);
+      label(stamp,78,h-104,28,'left',dim,'monospace');
+      family=brush;weight=500;leading=1.64;top=246;bottom=h-170;
+    } else if(style==='bloom') {
+      blossom(w+9,10,Math.PI,wide?.82:1.1); blossom(-5,h+4,0,wide?.9:1.28);
+      top=wide?209:288;bottom=h-top;
+    } else if(style==='memo') {
+      for(let x=0;x<w;x+=46) pen(x,0,x,h,'#ddd',1.8);
+      for(let y=0;y<h;y+=46) pen(0,y,w,y,'#ddd',1.8);
+      c.save(); c.translate(w/2,39); c.rotate(-.075);
+      c.fillStyle='#ccc'; c.fillRect(-152,-36,304,72);
+      for(let i=-150;i<100;i+=12) pen(i,35,i+50,-35,'#aaa',2);
+      c.restore();
+      label('MEMO',81,149,61,'left',fg,'Arial,sans-serif',900);
+      pen(80,193,278,182,'#111',7);
+      c.save(); c.translate(w-138,151);c.rotate(.23);disc(0,0,55,'#111');disc(0,0,49,'#fff');
+      disc(-15,-11,6,'#111');disc(15,-11,6,'#111');c.beginPath();c.arc(0,0,30,.3,Math.PI-.3);c.lineWidth=6;c.stroke();c.restore();
+      label(monthDay+'   '+stamp,w-72,h-92,35,'right',fg,'monospace',700);
+      family=sans;weight=800;top=234;bottom=h-162;leading=1.38;
+    } else if(style==='night') {
+      nightSky(); top=wide?232:289; bottom=h-(wide?192:248); family=sans;
+    }
 
-  // Load saved local config
-  repoInput.value = localStorage.getItem('mj_priv_repo') || 'jiaoyao08-arch/kindle-private-note';
-  tokenInput.value = localStorage.getItem('mj_priv_token') || '';
-  function refreshCfgBadge() {
-    const ok = repoInput.value.trim().includes('/') && tokenInput.value.trim().length > 10;
-    cfgBadge.textContent = ok ? '已就绪' : '需填写 Token';
-    if (!ok) cfgDetails.open = true;
+    const maxW=w-inset*2;
+    const paragraphs=text.split(/\r?\n/).map(line=>segmenter
+      ? Array.from(segmenter.segment(line),v=>v.segment) : Array.from(line));
+    const closeMark=/^[，。？！、：；）」》”.,!?:;]/u;
+    function layout(size) {
+      c.font=weight+' '+size+'px '+family;
+      const rows=[];
+      for(const paragraph of paragraphs) {
+        const start=rows.length;
+        let line='';
+        for (const ch of paragraph) {
+          if (line && c.measureText(line+ch).width>maxW) {
+            // Keep Chinese punctuation with the preceding character where possible.
+            if (closeMark.test(ch) && Array.from(line).length>1) {
+              const end=Array.from(line).pop();
+              rows.push(line.slice(0,-end.length)); line=end;
+            } else { rows.push(line); line=''; }
+          }
+          line+=ch;
+        }
+        // Balance a very short last line without crossing a manual line break.
+        if(rows.length>start && c.measureText(line).width<maxW*.48) {
+          const prev=rows.pop(), pair=prev+line;
+          const chars=segmenter ? Array.from(segmenter.segment(pair),s=>s.segment) : Array.from(pair);
+          let best=Infinity, cut=prev.length;
+          for(let i=1;i<chars.length;i++) {
+            if(closeMark.test(chars[i])) continue;
+            const a=chars.slice(0,i).join(''), b=pair.slice(a.length);
+            const aw=c.measureText(a).width, bw=c.measureText(b).width;
+            if(aw>maxW || bw>maxW) continue;
+            const cost=Math.abs(aw-bw)-(closeMark.test(chars[i-1])?size:0);
+            if(cost<best) {best=cost;cut=a.length;}
+          }
+          rows.push(pair.slice(0,cut)); line=pair.slice(cut);
+        }
+        rows.push(line);
+      }
+      return {rows,step:Math.round(size*leading)};
+    }
+    let size=small?154:wide?158:144;
+    if(!small && text.length>22) size=110;
+    if(text.length>64) size=76;
+    // Honor the writer's line breaks when a small type adjustment is enough.
+    c.font=weight+' '+size+'px '+family;
+    const longest=Math.max(...paragraphs.map(p=>c.measureText(p.join('')).width));
+    if(longest>maxW && longest<=maxW*1.65) size=Math.max(36,Math.floor(size*maxW/longest)-1);
+    let block;
+    for(;;size=Math.max(36,size-2)) {
+      block=layout(size);
+      if(block.rows.length*block.step<=bottom-top || size===36) break;
+    }
+    const {rows,step}=block;
+    const fits=rows.length*step<=bottom-top;
+    const n=Math.min(rows.length,Math.floor((bottom-top)/step));
+    const firstY=(top+bottom-(n-1)*step)/2;
+    const left=style==='letter';
+    c.fillStyle=fg; c.textAlign=left?'left':'center';c.textBaseline='middle';
+    for(let i=0;i<n;i++){
+      const y=firstY+i*step;
+      if(left) pen(inset,y+step*.41,w-inset,y+step*.41,'#aaa',2);
+      c.fillText(!fits && i===n-1?'…':rows[i],left?inset:w/2,y,maxW);
+    }
+    if (inverse && !small) {
+      c.globalCompositeOperation='difference';
+      c.fillStyle='#fff'; c.fillRect(0,0,w,h);
+    }
+    return fits;
   }
-  refreshCfgBadge();
 
-  saveCfgBtn.onclick = () => {
-    localStorage.setItem('mj_priv_repo', repoInput.value.trim());
-    localStorage.setItem('mj_priv_token', tokenInput.value.trim());
-    refreshCfgBadge();
-    cfgDetails.open = false;
-    statusEl.textContent = '✅ 配置已保存到本机浏览器';
+  function read(key, fallback='') {
+    try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
+  }
+  function write(key,value) {
+    try { localStorage.setItem(key,value); return true; } catch { return false; }
+  }
+  const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('zh',{granularity:'grapheme'}):null;
+  const storedStyle=read('mj_paper');
+  let paper=Object.keys(papers).includes(storedStyle)?storedStyle:'ink';
+  let wide=read('mj_orientation')==='landscape';
+  let portRight=read('mj_port')!=='left', inverse=read('mj_inverse')==='1';
+  let noteSec=300, sending=false;
+  const sample='见字如面，\n今晚一起吃饭吧。';
+  function status(message,error=false) {
+    statusEl.textContent=message; statusEl.classList.toggle('error',error);
+  }
+  function loadConfig() {
+    repoInput.value=read('mj_priv_repo','jiaoyao08-arch/kindle-private-note');
+    tokenInput.value=read('mj_priv_token');
+  }
+  function validConfig() {
+    return /^[\w.-]+\/[\w.-]+$/.test(repoInput.value.trim()) && tokenInput.value.trim().length>=10;
+  }
+  function openSettings() {
+    $('cfgError').hidden=true;
+    settings.showModal();
+    if(!tokenInput.value) tokenInput.focus();
+  }
+  loadConfig();
+  $('settingsBtn').classList.toggle('empty',!validConfig());
+  $('settingsBtn').onclick=openSettings;
+  settings.querySelector('.close').onclick=()=>settings.close();
+  let savedRepo=repoInput.value, savedToken=tokenInput.value;
+  settings.onclose=()=>{repoInput.value=savedRepo; tokenInput.value=savedToken;};
+  $('saveCfgBtn').onclick=()=>{
+    if(!validConfig()) {
+      $('cfgError').textContent='请填写“用户名/仓库名”和有效的 GitHub Token。';
+      $('cfgError').hidden=false;
+      return;
+    }
+    savedRepo=repoInput.value.trim(); savedToken=tokenInput.value.trim();
+    const stored=write('mj_priv_repo',savedRepo) && write('mj_priv_token',savedToken);
+    $('settingsBtn').classList.remove('empty');
+    settings.close();
+    status(stored?'发送设置已保存到本机浏览器。':'浏览器禁止存储，设置仅在本页有效。',!stored);
   };
-
-  durChips.addEventListener('click', e => {
-    const b = e.target.closest('.chip'); if (!b) return;
-    noteSec = parseInt(b.dataset.sec, 10) || 300;
-    durChips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b));
-    renderPreview();
-  });
-  themeBtn.onclick = () => {
-    noteDark = !noteDark;
-    themeBtn.textContent = noteDark ? '醒目黑底' : '宣纸白底';
-    renderPreview();
-  };
-  noteText.addEventListener('input', renderPreview);
 
   function renderPreview() {
-    const bgCol = noteDark ? '#111111' : '#f7f7f5';
-    const fgCol = noteDark ? '#f7f7f5' : '#141414';
-    const subCol = noteDark ? '#aaaaaa' : '#666666';
-    const lineCol = noteDark ? '#444444' : '#cccccc';
+    const clean=noteText.value.trim(), length=Array.from(clean).length;
+    $('count').textContent=length+' 字';
+    const fits=drawPaper(cv,paper,wide,clean.slice(0,1000)||sample,new Date()) && length<=1000;
+    $('fitError').hidden=fits;
+    $('count').classList.toggle('error',!fits);
+    noteText.setAttribute('aria-invalid',String(!fits));
+    sendBtn.disabled=sending || !fits;
+    $('previewCaption').textContent=(clean?'':'示例 · ')+papers[paper]+' · '+(wide?'横屏':'竖屏')+' · '+noteSec/60+' 分钟';
+    return fits;
+  }
+  function update() {
+    for(const b of document.querySelectorAll('[data-style]')) b.setAttribute('aria-pressed',b.dataset.style===paper);
+    for(const b of document.querySelectorAll('[data-orientation]')) b.setAttribute('aria-pressed',b.dataset.orientation===(wide?'landscape':'portrait'));
+    for(const b of document.querySelectorAll('[data-sec]')) b.setAttribute('aria-pressed',Number(b.dataset.sec)===noteSec);
+    $('invert').setAttribute('aria-pressed',inverse);
+    $('mount').classList.toggle('wide',wide);
+    $('flip').hidden=!wide;
+    $('flip').querySelector('span').textContent=portRight?'充电口朝右':'充电口朝左';
+    if(!sending) status('');
+    renderPreview();
+  }
+  for (const [id,name] of Object.entries(papers)) {
+    const b=document.createElement('button');
+    b.dataset.style=id;
+    const thumb=document.createElement('canvas');
+    drawPaper(thumb,id,false,'见字\n如面',new Date(),true);
+    thumb.setAttribute('aria-hidden','true');
+    b.append(thumb,document.createTextNode(name));
+    b.onclick=()=>{paper=id; write('mj_paper',paper); update();};
+    $('styles').appendChild(b);
+  }
+  $('invert').onclick=()=>{inverse=!inverse; write('mj_inverse',inverse?'1':'0'); update();};
+  $('flip').onclick=()=>{portRight=!portRight; write('mj_port',portRight?'right':'left'); update();};
+  for(const b of $('direction').children) b.onclick=()=>{
+    wide=b.dataset.orientation==='landscape'; write('mj_orientation',b.dataset.orientation); update();
+  };
+  for(const b of $('durChips').children) b.onclick=()=>{noteSec=Number(b.dataset.sec); update();};
+  noteText.addEventListener('input',()=>{ if(!sending) status(''); renderPreview(); });
 
-    g.fillStyle = bgCol;
-    g.fillRect(0, 0, W, H);
-    g.strokeStyle = fgCol;
-    g.lineWidth = 4;
-    g.strokeRect(48, 48, W - 96, H - 96);
+  // Keep the editor within the part of the screen above the soft keyboard.
+  const viewport=window.visualViewport;
+  function fitKeyboard() {
+    if(!viewport || !document.body.classList.contains('focus')) return;
+    $('editor').style.setProperty('--height',viewport.height+'px');
+    $('editor').style.setProperty('--top',viewport.offsetTop+'px');
+  }
+  if(viewport) {
+    viewport.addEventListener('resize',fitKeyboard);
+    viewport.addEventListener('scroll',fitKeyboard);
+  }
+  function fullscreen(on) {
+    document.body.classList.toggle('focus',on);
+    document.querySelector('header').inert=on;
+    document.querySelector('.preview').inert=on;
+    for(const el of $('editor').parentElement.children) if(el!==$('editor')) el.inert=on;
+    $('expand').setAttribute('aria-pressed',on);
+    $('expand').querySelector('svg').style.display=on?'none':'';
+    $('expand').querySelector('span').textContent=on?'完成':'全屏输入';
+    if(on) { fitKeyboard(); noteText.focus({preventScroll:true}); }
+    else { noteText.blur(); $('editor').scrollIntoView({block:'nearest'}); }
+  }
+  $('expand').onclick=()=>fullscreen(!document.body.classList.contains('focus'));
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && document.body.classList.contains('focus')) fullscreen(false);
+  });
+  $('zoomBtn').onclick=$('previewBtn').onclick=()=>{
+    const large=$('zoom').querySelector('canvas');
+    large.width=cv.width; large.height=cv.height;
+    large.getContext('2d').drawImage(cv,0,0);
+    $('zoom').showModal();
+  };
+  $('zoom').onclick=()=>$('zoom').close();
 
-    const now = new Date();
-    const pad = n => (n < 10 ? '0' : '') + n;
-    const stamp = pad(now.getHours()) + ':' + pad(now.getMinutes());
-    const mins = Math.round(noteSec / 60);
-
-    g.fillStyle = subCol;
-    g.font = '600 32px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
-    g.textAlign = 'left';
-    g.textBaseline = 'top';
-    g.fillText('墨 境 · 隔 空 纸 条', 88, 92);
-    g.textAlign = 'right';
-    g.fillText(stamp + '  ·  展示 ' + mins + ' 分钟', W - 88, 92);
-    g.fillStyle = lineCol;
-    g.fillRect(88, 148, W - 176, 2);
-
-    const clean = (noteText.value || '').trim() || '在此输入你想传给 Kindle 的几句话';
-    let fontSize = clean.length <= 8 ? 124 : clean.length <= 18 ? 96 : clean.length <= 40 ? 74 : clean.length <= 80 ? 58 : 46;
-    const maxW = W - 192;
-    g.font = '700 ' + fontSize + 'px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
-
-    const lines = [];
-    for (const para of clean.split(/\r?\n/)) {
-      let cur = '';
-      for (const ch of Array.from(para)) {
-        if (g.measureText(cur + ch).width <= maxW) cur += ch;
-        else { if (cur) lines.push(cur); cur = ch; }
-      }
-      if (cur || para === '') lines.push(cur);
-    }
-    const lineH = Math.round(fontSize * 1.42);
-    const totalH = lines.length * lineH;
-    let y0 = Math.max(210, Math.round((H - totalH) / 2));
-
-    g.fillStyle = (noteText.value || '').trim() ? fgCol : subCol;
-    g.textAlign = 'center';
-    g.textBaseline = 'top';
-    for (let i = 0; i < lines.length && y0 + i * lineH < H - 200; i++) {
-      g.fillText(lines[i], W / 2, y0 + i * lineH);
-    }
-
-    g.fillStyle = lineCol;
-    g.fillRect(88, H - 150, W - 176, 2);
-    g.fillStyle = subCol;
-    g.font = '500 28px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
-    g.textAlign = 'center';
-    g.fillText(mins + ' 分钟后自动恢复你的日常屏保', W / 2, H - 118);
+  // The reader always expects a portrait, grayscale PNG. Rotate pixels only
+  // at export, so the editor and the on-screen preview stay upright.
+  function devicePixels() {
+    if(!wide) return cv.getContext('2d').getImageData(0,0,W,H).data;
+    const out=document.createElement('canvas');
+    out.width=W;out.height=H;
+    const ctx=out.getContext('2d');
+    if(portRight) ctx.setTransform(0,1,-1,0,W,0);
+    else ctx.setTransform(0,-1,1,0,0,H);
+    ctx.drawImage(cv,0,0);
+    return ctx.getImageData(0,0,W,H).data;
   }
 
   // Fast 8-bit 16-level E-ink grayscale PNG encoder
@@ -215,7 +647,7 @@ details summary::-webkit-details-marker{display:none}
     return concat(parts);
   }
   async function encodeGray8Png() {
-    const rgba = g.getImageData(0, 0, W, H).data;
+    const rgba = devicePixels();
     const raw = new Uint8Array(H * (W + 1));
     let src = 0, dst = 0;
     for (let y = 0; y < H; y++) {
@@ -260,44 +692,31 @@ details summary::-webkit-details-marker{display:none}
     }
   }
 
-  sendBtn.onclick = async () => {
-    const txt = (noteText.value || '').trim();
-    if (!txt) { statusEl.textContent = '请先输入几句话'; return; }
-    const repo = repoInput.value.trim();
-    const token = tokenInput.value.trim();
-    if (!repo.includes('/') || token.length < 10) {
-      cfgDetails.open = true;
-      statusEl.textContent = '请先在下方填好私有仓库名和 GitHub Token';
-      return;
+  sendBtn.onclick=async()=>{
+    if(sending || !renderPreview()) return;
+    if(!noteText.value.trim()) {
+      status('请先写几句话，示例不会发送。',true);
+      noteText.focus(); return;
     }
-    localStorage.setItem('mj_priv_repo', repo);
-    localStorage.setItem('mj_priv_token', token);
-    refreshCfgBadge();
-
-    sendBtn.disabled = true;
-    statusEl.textContent = '正在生成灰度图并加密上传到私有仓库…';
+    if(!validConfig()) {openSettings(); return;}
+    const repo=savedRepo,token=savedToken,sec=noteSec;
+    sending=true; sendBtn.disabled=true;
+    status('正在上传纸条…');
     try {
-      renderPreview();
-      const pngBytes = await encodeGray8Png();
-      const kb = Math.round(pngBytes.length / 1024);
-      const id = Date.now();
-      // 1) Upload note.png first so when Kindle sees new id in note.json, note.png is already ready!
-      await githubPutFile(repo, token, 'note.png', bytesToBase64(pngBytes), 'note ' + id);
-      // 2) Upload tiny note.json metadata (id, duration sec, unix timestamp)
-      const meta = JSON.stringify({ id: id, sec: noteSec, ts: Math.floor(id / 1000) });
-      const metaBytes = new TextEncoder().encode(meta);
-      await githubPutFile(repo, token, 'note.json', bytesToBase64(metaBytes), 'note meta ' + id);
-
-      const mins = Math.round(noteSec / 60);
-      statusEl.textContent = '✅ 已隔空发出（' + kb + ' KB）！Kindle 下次唤醒即展示 ' + mins + ' 分钟并自动复原';
-    } catch (e) {
-      statusEl.textContent = '❌ 发送失败：' + e.message;
+      const png=await encodeGray8Png();
+      const id=Date.now();
+      // Publish the metadata last; the Kindle polls this small file first.
+      await githubPutFile(repo,token,'note.png',bytesToBase64(png),'note '+id);
+      const meta=JSON.stringify({id,sec,ts:Math.floor(id/1000)});
+      await githubPutFile(repo,token,'note.json',bytesToBase64(new TextEncoder().encode(meta)),'note meta '+id);
+      status('已上传，等待 Kindle 收取。收到后显示 '+sec/60+' 分钟。');
+    } catch(e) {
+      status('未发送成功。'+e.message,true);
     } finally {
-      sendBtn.disabled = false;
+      sending=false; sendBtn.disabled=!$('fitError').hidden;
     }
   };
-
-  renderPreview();
+  update();
 })();
 </script>
 </body>
