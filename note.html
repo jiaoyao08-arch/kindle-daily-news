@@ -32,6 +32,10 @@ h2{font-size:17px}
 .quiet{min-height:34px;color:var(--dim);font-size:13px}
 .quiet svg{width:16px;height:16px}
 #editor{position:relative}
+.penLink{color:var(--green);font-size:14px;font-weight:600;padding:5px 12px;border-radius:18px;background:#e0ebe3;border:1px solid #c7dacf}
+.focus #drawBtn{display:none}
+#plainBtn[aria-pressed=true],#libraryBtn{color:var(--green);font-weight:600}
+#plainBtn[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
 textarea,input{display:block;width:100%;border:1px solid #d7dad0;background:#fffefa;border-radius:12px;font-size:16px}
 textarea{margin-top:10px;padding:16px 18px 34px;resize:vertical;line-height:1.75;font-size:18px;min-height:102px;height:162px;box-shadow:0 2px 4px #3c422806}
 textarea::placeholder,input::placeholder{color:#93998f}
@@ -145,6 +149,54 @@ body.focus{overflow:hidden}
   .group{gap:4px}
   .group button{font-size:12px}
 }
+body.drawing{overflow:hidden;overscroll-behavior:none}
+#drawing{margin:0;padding:0;border-radius:0;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#drawing[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.inkHeader,.inkBar{padding:10px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));display:flex;gap:12px;align-items:center}
+.inkHeader{padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--edge);justify-content:space-between}
+.inkHeader .primary{width:auto;padding:0 23px;min-height:38px;font-size:15px}
+.inkHeader button{min-height:38px}
+.inkHeader h2{margin-right:auto;font-family:var(--serif);font-size:20px;letter-spacing:1px}
+#inkBed{background:#e8e9e1;display:grid;place-items:center;padding:12px;overflow:hidden;position:relative}
+#inkSheet{position:relative;box-shadow:0 1px 3px #17291922,0 10px 36px #1729191a;background:white}
+#inkSheet canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#inkCanvas{touch-action:none;cursor:crosshair;-webkit-touch-callout:none}
+#inkCursor{display:none;position:absolute;pointer-events:none;border-radius:50%;border:1px solid #222;box-shadow:0 0 0 1px #fff;transform:translate(-50%,-50%)}
+#inkMessage{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);background:#20382eee;color:white;font-size:13px;border-radius:20px;padding:7px 16px;pointer-events:none;white-space:nowrap}
+.inkBar{justify-content:center;flex-wrap:wrap;padding-bottom:max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--edge);gap:6px}
+.inkBar button,#blankPaper{min-height:40px;min-width:40px;border-radius:9px;padding:4px 10px;font-size:14px}
+.inkBar button[aria-pressed=true],#blankPaper[aria-pressed=true]{color:var(--green);background:#deebe1}
+.inkBar i{width:var(--dot);height:var(--dot);background:currentColor;border-radius:50%}
+.inkBar .divider{height:21px;width:1px;background:#d6d9cf;margin:0 4px}
+.inkBar button:disabled{opacity:.3}
+#clearInk{color:var(--accent)}
+#savedList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.savedItem{min-width:0;position:relative}
+.savedItem .use{width:100%;flex-direction:column;display:flex;align-items:flex-start;font-size:14px}
+.savedItem canvas{width:100%;height:145px;object-fit:contain;padding:9px;background:#e8e9e1;border-radius:9px}
+.savedItem .name{width:calc(100% - 30px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;line-height:30px}
+.savedItem .remove{position:absolute;bottom:0;right:0;color:var(--dim)}
+@media(hover:hover){
+  .inkBar button:not(:disabled):hover,.penLink:hover,#blankPaper:hover{background:#d6e5da}
+}
+@media(max-width:660px){
+  .inkHeader{gap:8px}
+  .inkHeader h2{font-size:17px}
+  .inkHeader .primary{padding:0 15px}
+  .inkHeader .quiet{font-size:13px}
+  .inkBar{gap:2px;padding-left:4px;padding-right:4px}
+  .inkBar button{padding:4px;min-width:37px}
+  .inkBar button span,.inkBar .divider{display:none}
+  #inkBed{padding:6px}
+  #blankPaper{font-size:13px;padding:3px 7px}
+}
+@media(orientation:landscape) and (max-height:540px){
+  #drawing[open]{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+  .inkHeader{grid-column:1/-1;padding-top:3px;padding-bottom:3px}
+  .inkBar{display:grid;grid-template-columns:repeat(2,40px);gap:6px;border:0;padding:6px max(9px,env(safe-area-inset-right)) 6px 9px}
+  .inkBar button span,.inkBar .divider{display:none}
+  #inkBed{padding:5px}
+}
 </style>
 </head>
 <body>
@@ -157,7 +209,10 @@ body.focus{overflow:hidden}
     <div id="editor">
       <div class="line">
         <h2><label for="noteText">写纸条</label></h2>
-        <button id="expand" class="quiet" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></svg><span>全屏输入</span></button>
+        <div class="tools">
+          <button id="drawBtn" class="penLink" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4L8 20l-5 1ZM14 6l4 4M12 21h9"/></svg><span>手写</span></button>
+          <button id="expand" class="quiet" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></svg><span>全屏输入</span></button>
+        </div>
       </div>
       <textarea id="noteText" placeholder="写下想传给对方的话…" aria-describedby="fitError" rows="4"></textarea>
       <span id="count">0 字</span>
@@ -166,7 +221,11 @@ body.focus{overflow:hidden}
     <div class="stationery">
       <div class="line">
         <span class="label">信纸样式</span>
-        <button id="invert" class="quiet" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>反色</button>
+        <div class="tools">
+          <button id="libraryBtn" class="quiet" aria-haspopup="dialog" hidden>我的信纸</button>
+          <button id="plainBtn" class="quiet" aria-pressed="false">白纸</button>
+          <button id="invert" class="quiet" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>反色</button>
+        </div>
       </div>
       <div id="styles" role="group" aria-label="信纸样式"></div>
     </div>
@@ -198,6 +257,46 @@ body.focus{overflow:hidden}
     <p id="previewCaption"></p>
   </section>
 </main>
+<dialog id="drawing" aria-labelledby="inkTitle">
+  <div class="inkHeader">
+    <h2 id="inkTitle">手写纸条</h2>
+    <button id="blankPaper" aria-pressed="false">白纸</button>
+    <button class="quiet" id="saveInk" disabled>存为信纸</button>
+    <button class="primary" id="inkDone" autofocus>完成</button>
+  </div>
+  <div id="inkBed">
+    <div id="inkSheet">
+      <canvas id="inkBase" aria-hidden="true"></canvas>
+      <canvas id="inkCanvas" aria-label="用鼠标、手指或触控笔在这里书写"></canvas>
+      <div id="inkCursor"></div>
+    </div>
+    <div id="inkMessage" role="status" hidden></div>
+  </div>
+  <div class="inkBar" role="group" aria-label="手写工具">
+    <button id="pen" title="画笔" aria-label="画笔" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4L8 20l-5 1ZM14 6l4 4M12 21h9"/></svg><span>画笔</span></button>
+    <button data-width="5" aria-label="细笔" title="细笔"><i style="--dot:4px"></i></button>
+    <button data-width="11" aria-label="中笔" title="中笔"><i style="--dot:8px"></i></button>
+    <button data-width="22" aria-label="粗笔" title="粗笔"><i style="--dot:14px"></i></button>
+    <button id="eraser" title="橡皮" aria-label="橡皮" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m3 15 11-12 8 7-10 11H9ZM8 10l8 7m-5 4h11"/></svg><span>橡皮</span></button>
+    <span class="divider"></span>
+    <button id="undoInk" title="撤销" aria-label="撤销"><svg viewBox="0 0 24 24"><path d="M4 10h10a6 6 0 1 1 0 12h-2M9 4l-6 6 6 6"/></svg><span>撤销</span></button>
+    <button id="redoInk" title="重做" aria-label="重做"><svg viewBox="0 0 24 24"><path d="M20 10H10a6 6 0 1 0 0 12h2M15 4l6 6-6 6"/></svg><span>重做</span></button>
+    <button id="clearInk" title="清空手写，可撤销" aria-label="清空手写"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1.5 15h11L19 6m-9 4v7m4-7v7"/></svg><span>清空</span></button>
+  </div>
+</dialog>
+<dialog id="savePaper" aria-labelledby="saveTitle">
+  <div class="line"><h2 id="saveTitle">存为我的信纸</h2><button class="close" aria-label="取消">✕</button></div>
+  <label for="paperName">信纸名称</label>
+  <input id="paperName" maxlength="30" autocomplete="off">
+  <p>笔迹、底图和方向只保存在此浏览器，打字内容不保存。下次可以从「我的信纸」打开。</p>
+  <p id="saveError" class="error" role="alert" hidden></p>
+  <button id="confirmSave" class="primary">保存到本机</button>
+</dialog>
+<dialog id="library" aria-labelledby="libraryTitle">
+  <div class="line"><h2 id="libraryTitle">我的信纸</h2><button class="close" aria-label="关闭">✕</button></div>
+  <p>选择一张信纸继续写。已打好的文字会保留。</p>
+  <div id="savedList"></div>
+</dialog>
 <dialog id="zoom" aria-label="纸条大图">
   <button aria-label="关闭预览"><canvas></canvas><span>轻触收起</span></button>
 </dialog>
@@ -228,10 +327,10 @@ body.focus{overflow:hidden}
 
   // All templates are drawn in reading orientation, with a safe text area
   // above and below the illustrations. Thumbnails use this same renderer.
-  function drawPaper(canvas, style, wide, text, date, small = false) {
+  function drawPaper(canvas, style, wide, text, date, small = false, inverted = !small && inverse) {
     const w = wide ? H : W, h = wide ? W : H;
-    canvas.width = small ? 214 : w;
-    canvas.height = small ? 290 : h;
+    canvas.width = small ? Math.round(w/5) : w;
+    canvas.height = small ? Math.round(h/5) : h;
     const c = canvas.getContext('2d');
     c.scale(canvas.width / w, canvas.height / h);
     let seed = 4729;
@@ -471,14 +570,15 @@ body.focus{overflow:hidden}
     const firstY=(top+bottom-(n-1)*step)/2;
     const left=style==='letter';
     c.fillStyle=fg; c.textAlign=left?'left':'center';c.textBaseline='middle';
-    for(let i=0;i<n;i++){
+    for(let i=0;text && i<n;i++){
       const y=firstY+i*step;
       if(left) pen(inset,y+step*.41,w-inset,y+step*.41,'#aaa',2);
       c.fillText(!fits && i===n-1?'…':rows[i],left?inset:w/2,y,maxW);
     }
-    if (inverse && !small) {
+    if (inverted) {
       c.globalCompositeOperation='difference';
       c.fillStyle='#fff'; c.fillRect(0,0,w,h);
+      c.globalCompositeOperation='source-over';
     }
     return fits;
   }
@@ -491,7 +591,7 @@ body.focus{overflow:hidden}
   }
   const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('zh',{granularity:'grapheme'}):null;
   const storedStyle=read('mj_paper');
-  let paper=Object.keys(papers).includes(storedStyle)?storedStyle:'ink';
+  let paper=storedStyle==='blank'||Object.keys(papers).includes(storedStyle)?storedStyle:'ink';
   let wide=read('mj_orientation')==='landscape';
   let portRight=read('mj_port')!=='left', inverse=read('mj_inverse')==='1';
   let noteSec=300, sending=false;
@@ -530,18 +630,282 @@ body.focus{overflow:hidden}
     status(stored?'发送设置已保存到本机浏览器。':'浏览器禁止存储，设置仅在本页有效。',!stored);
   };
 
+  // Keep editable ink apart from paper and typed text. Coordinates are relative
+  // to the centre, so changing orientation never stretches the handwriting.
+  const drawing=$('drawing'), ink=$('inkCanvas'), pen=ink.getContext('2d',{willReadFrequently:true});
+  const backing=document.createElement('canvas');
+  let steps=[], undone=[], active=null, frame=0, inkScale=1, hasInk=false;
+  let erasing=false, thickness=11, previousPaper='ink';
+  const lineWidth=()=>erasing?Math.max(52,thickness*4):thickness;
+  const inkColor=()=>((paper==='night')!==inverse?'#fff':'#000');
+  function paint(stroke) {
+    pen.save();
+    pen.translate(ink.width/2,ink.height/2);
+    pen.scale(inkScale,inkScale);
+    pen.fillStyle=pen.strokeStyle=inkColor();
+    if(stroke.bitmap) {
+      const img=stroke.bitmap;
+      pen.drawImage(img,-img.width/2,-img.height/2);
+      pen.globalCompositeOperation='source-in';
+      pen.fillRect(-img.width/2,-img.height/2,img.width,img.height);
+    } else {
+      const pts=stroke.points;
+      pen.globalCompositeOperation=stroke.erase?'destination-out':'source-over';
+      pen.lineWidth=stroke.size;
+      pen.lineCap=pen.lineJoin='round';
+      pen.beginPath();
+      if(pts.length===1) {
+        pen.arc(pts[0].x,pts[0].y,stroke.size/2,0,Math.PI*2);pen.fill();
+      } else {
+        pen.moveTo(pts[0].x,pts[0].y);
+        for(let i=1;i<pts.length-1;i++) {
+          const a=pts[i],b=pts[i+1];
+          pen.quadraticCurveTo(a.x,a.y,(a.x+b.x)/2,(a.y+b.y)/2);
+        }
+        const end=pts[pts.length-1];
+        pen.lineTo(end.x,end.y);pen.stroke();
+      }
+    }
+    pen.restore();
+  }
+  function visibleSteps() {
+    let i=steps.length;
+    while(i>0 && !steps[i-1].clear) i--;
+    return steps.slice(i);
+  }
+  function tools() {
+    $('undoInk').disabled=!steps.length;
+    $('redoInk').disabled=!undone.length;
+    $('clearInk').disabled=$('saveInk').disabled=!hasInk;
+    $('pen').setAttribute('aria-pressed',!erasing);
+    $('eraser').setAttribute('aria-pressed',erasing);
+    for(const b of drawing.querySelectorAll('[data-width]')) b.setAttribute('aria-pressed',Number(b.dataset.width)===thickness);
+    $('blankPaper').setAttribute('aria-pressed',paper==='blank');
+    $('blankPaper').textContent=paper==='blank'?'恢复底图':'白纸';
+    $('drawBtn').querySelector('span').textContent=hasInk?'继续手写':'手写';
+  }
+  function checkInk(last) {
+    hasInk=!!last;
+    if(last && last.erase) {
+      const pixels=pen.getImageData(0,0,ink.width,ink.height).data;
+      hasInk=false;
+      for(let i=3;i<pixels.length;i+=4) if(pixels[i]>16) {hasInk=true;break;}
+    }
+    tools();
+  }
+  function replay() {
+    const w=wide?H:W, h=wide?W:H, list=visibleSteps();
+    if(ink.width!==w || ink.height!==h) {
+      ink.width=w;ink.height=h;
+      // Fit all strokes, including those that can still be redone.
+      let rx=1,ry=1;
+      for(const s of steps.concat(undone)) {
+        if(s.bitmap) {rx=Math.max(rx,s.bitmap.width/2);ry=Math.max(ry,s.bitmap.height/2);}
+        if(s.points && !s.erase) for(const p of s.points) {
+          rx=Math.max(rx,Math.abs(p.x)+s.size/2);ry=Math.max(ry,Math.abs(p.y)+s.size/2);
+        }
+      }
+      inkScale=Math.min(1,w/(2*rx),h/(2*ry));
+    }
+    pen.clearRect(0,0,w,h);
+    for(const s of list) paint(s);
+    checkInk(list[list.length-1]);
+  }
+  function checkpoint() {
+    if(backing.width!==ink.width || backing.height!==ink.height) {
+      backing.width=ink.width;backing.height=ink.height;
+    }
+    const ctx=backing.getContext('2d');
+    ctx.clearRect(0,0,ink.width,ink.height);
+    ctx.drawImage(ink,0,0);
+  }
+  function paintActive() {
+    frame=0;
+    if(!active) return;
+    pen.clearRect(0,0,ink.width,ink.height);
+    pen.drawImage(backing,0,0);paint(active.stroke);
+  }
+  function recordPoint(e) {
+    const r=active.rect, s=active.stroke;
+    const x=((e.clientX-r.left)/r.width-.5)*ink.width/inkScale;
+    const y=((e.clientY-r.top)/r.height-.5)*ink.height/inkScale;
+    const prev=s.points[s.points.length-1];
+    if(!prev || Math.hypot(x-prev.x,y-prev.y)>.5) s.points.push({x,y});
+  }
+  function finishInk(e) {
+    if(!active || (e && active.id!==e.pointerId)) return;
+    if(e && e.type==='pointerup') recordPoint(e);
+    cancelAnimationFrame(frame);paintActive();
+    const stroke=active.stroke;
+    active=null;
+    steps.push(stroke);undone=[];
+    checkInk(stroke);
+    $('inkCursor').style.display='none';
+  }
+  ink.oncontextmenu=e=>e.preventDefault();
+  ink.onpointerdown=e=>{
+    if(active || e.button!==0 || !e.isPrimary || (erasing && !hasInk)) return;
+    e.preventDefault();
+    $('inkMessage').hidden=true;
+    ink.setPointerCapture(e.pointerId);
+    checkpoint();
+    active={id:e.pointerId,rect:ink.getBoundingClientRect(),stroke:{points:[],erase:erasing,size:lineWidth()/inkScale}};
+    recordPoint(e);paintActive();
+  };
+  ink.onpointermove=e=>{
+    if(active && active.id!==e.pointerId) return;
+    if(e.pointerType!=='touch' && erasing) {
+      const r=ink.getBoundingClientRect(), marker=$('inkCursor');
+      marker.style.display='block';marker.style.left=(e.clientX-r.left)+'px';marker.style.top=(e.clientY-r.top)+'px';
+      marker.style.width=marker.style.height=lineWidth()*r.width/ink.width+'px';
+    }
+    if(!active) return;
+    const events=e.getCoalescedEvents?.();
+    if(events?.length) for(const evt of events) recordPoint(evt);
+    else recordPoint(e);
+    if(!frame) frame=requestAnimationFrame(paintActive);
+  };
+  ink.onpointerleave=()=>$('inkCursor').style.display='none';
+  ink.onpointerup=ink.onpointercancel=ink.onlostpointercapture=finishInk;
+  window.addEventListener('blur',()=>finishInk());
+  $('pen').onclick=()=>{erasing=false;tools();};
+  $('eraser').onclick=()=>{erasing=!erasing;tools();};
+  for(const b of drawing.querySelectorAll('[data-width]')) b.onclick=()=>{
+    thickness=Number(b.dataset.width);erasing=false;tools();
+  };
+  $('undoInk').onclick=()=>{finishInk();if(steps.length) undone.push(steps.pop());replay();};
+  $('redoInk').onclick=()=>{finishInk();if(undone.length) steps.push(undone.pop());replay();};
+  $('clearInk').onclick=()=>{finishInk();steps.push({clear:true});undone=[];erasing=false;replay();};
+  drawing.onkeydown=e=>{
+    if(e.target.closest('dialog')!==drawing || !(e.ctrlKey||e.metaKey)) return;
+    const key=e.key.toLowerCase();
+    if(key==='z'||key==='y') {
+      e.preventDefault();
+      $(e.shiftKey||key==='y'?'redoInk':'undoInk').click();
+    }
+  };
+  function fitSheet() {
+    if(!drawing.open) return;
+    finishInk();
+    const bed=$('inkBed'), css=getComputedStyle(bed);
+    const roomW=bed.clientWidth-2*parseFloat(css.paddingLeft), roomH=bed.clientHeight-2*parseFloat(css.paddingTop);
+    const scale=Math.min(roomW/ink.width,roomH/ink.height);
+    $('inkSheet').style.width=ink.width*scale+'px';
+    $('inkSheet').style.height=ink.height*scale+'px';
+  }
+  new ResizeObserver(fitSheet).observe($('inkBed'));
+  function showSheet() {
+    drawPaper($('inkBase'),paper,wide,noteText.value.trim().slice(0,1000),new Date());
+    replay();fitSheet();
+  }
+  function toggleBlank() {
+    finishInk();
+    if(paper==='blank') paper=previousPaper;
+    else {previousPaper=paper;paper='blank';}
+    write('mj_paper',paper);
+    if(drawing.open) showSheet();
+    else update();
+  }
+  $('plainBtn').onclick=$('blankPaper').onclick=toggleBlank;
+  $('drawBtn').onclick=()=>{
+    erasing=false;noteText.blur();
+    document.body.classList.add('drawing');
+    drawing.showModal();showSheet();
+    $('inkMessage').textContent='用鼠标、手指或触控笔直接书写';
+    $('inkMessage').hidden=hasInk;
+  };
+  function closeDrawing() {
+    finishInk();
+    document.body.classList.remove('drawing');
+    drawing.close();
+    backing.width=backing.height=1;
+    update();
+  }
+  $('inkDone').onclick=closeDrawing;
+  drawing.oncancel=e=>{e.preventDefault();closeDrawing();};
+
+  // Saving is explicit. Flatten only the visible ink, never typed text,
+  // undone strokes, erased marks, or access credentials.
+  const libraryKey='mj_hand_papers';
+  function library() {
+    try {
+      const items=JSON.parse(read(libraryKey,'[]'));
+      return Array.isArray(items)?items.filter(item=>item && typeof item.png==='string' && item.png.startsWith('data:image/png;base64,')):[];
+    } catch { return []; }
+  }
+  function libraryBadge() { $('libraryBtn').hidden=!library().length; }
+  libraryBadge();
+  for(const id of ['library','savePaper']) $(id).querySelector('.close').onclick=()=>$(id).close();
+  $('saveInk').onclick=()=>{
+    finishInk();
+    $('paperName').value='手绘信纸 '+(library().length+1);
+    $('saveError').hidden=true;
+    $('savePaper').showModal();$('paperName').select();
+  };
+  $('confirmSave').onclick=()=>{
+    const items=library(), name=$('paperName').value.trim()||'我的信纸';
+    items.unshift({name,paper,wide,inverse,portRight,png:ink.toDataURL('image/png')});
+    if(!write(libraryKey,JSON.stringify(items))) {
+      $('saveError').textContent='本机存储不可用或空间不足，笔迹仍留在画板里。';
+      $('saveError').hidden=false;
+      return;
+    }
+    libraryBadge();$('savePaper').close();
+    $('inkMessage').textContent='已保存到「我的信纸」';
+    $('inkMessage').hidden=false;
+  };
+  function openLibrary() {
+    const items=library();
+    $('savedList').replaceChildren();
+    if(!items.length) { $('library').close();libraryBadge();return; }
+    items.forEach((item,i)=>{
+      const box=document.createElement('div'), use=document.createElement('button'), label=document.createElement('span');
+      const thumb=document.createElement('canvas'), remove=document.createElement('button');
+      box.className='savedItem';use.className='use';label.className='name';
+      label.textContent=item.name;
+      remove.className='remove close';remove.textContent='✕';remove.setAttribute('aria-label','删除 '+item.name);
+      use.append(thumb,label);box.append(use,remove);$('savedList').appendChild(box);
+      const img=new Image();
+      use.disabled=true;
+      img.onload=()=>{
+        drawPaper(thumb,item.paper,item.wide,'',new Date(),true,item.inverse);
+        const ctx=thumb.getContext('2d');
+        ctx.setTransform(1,0,0,1,0,0);
+        ctx.drawImage(img,0,0,thumb.width,thumb.height);
+        use.disabled=false;
+      };
+      img.src=item.png;
+      use.onclick=()=>{
+        if(hasInk && !confirm('替换当前手写笔迹？输入框里的文字会保留。')) return;
+        paper=item.paper;wide=item.wide;inverse=item.inverse;portRight=item.portRight;
+        steps=[{bitmap:img}];undone=[];inkScale=1;
+        $('library').close();update();
+      };
+      remove.onclick=()=>{
+        if(!confirm('从此浏览器删除「'+item.name+'」？')) return;
+        if(write(libraryKey,JSON.stringify(items.filter((_,n)=>n!==i)))) openLibrary();
+      };
+    });
+    if(!$('library').open) $('library').showModal();
+  }
+  $('libraryBtn').onclick=openLibrary;
+
   function renderPreview() {
     const clean=noteText.value.trim(), length=Array.from(clean).length;
     $('count').textContent=length+' 字';
-    const fits=drawPaper(cv,paper,wide,clean.slice(0,1000)||sample,new Date()) && length<=1000;
+    const showExample=!clean && !hasInk && paper!=='blank';
+    const fits=drawPaper(cv,paper,wide,showExample?sample:clean.slice(0,1000),new Date()) && length<=1000;
+    if(hasInk) cv.getContext('2d').drawImage(ink,0,0);
     $('fitError').hidden=fits;
     $('count').classList.toggle('error',!fits);
     noteText.setAttribute('aria-invalid',String(!fits));
     sendBtn.disabled=sending || !fits;
-    $('previewCaption').textContent=(clean?'':'示例 · ')+papers[paper]+' · '+(wide?'横屏':'竖屏')+' · '+noteSec/60+' 分钟';
+    $('previewCaption').textContent=(showExample?'示例 · ':hasInk?'手写 · ':'')+(papers[paper]||'白纸')+' · '+(wide?'横屏':'竖屏')+' · '+noteSec/60+' 分钟';
     return fits;
   }
   function update() {
+    replay();
+    $('plainBtn').setAttribute('aria-pressed',paper==='blank');
     for(const b of document.querySelectorAll('[data-style]')) b.setAttribute('aria-pressed',b.dataset.style===paper);
     for(const b of document.querySelectorAll('[data-orientation]')) b.setAttribute('aria-pressed',b.dataset.orientation===(wide?'landscape':'portrait'));
     for(const b of document.querySelectorAll('[data-sec]')) b.setAttribute('aria-pressed',Number(b.dataset.sec)===noteSec);
@@ -694,8 +1058,8 @@ body.focus{overflow:hidden}
 
   sendBtn.onclick=async()=>{
     if(sending || !renderPreview()) return;
-    if(!noteText.value.trim()) {
-      status('请先写几句话，示例不会发送。',true);
+    if(!noteText.value.trim() && !hasInk) {
+      status('请先输入文字或手写，示例不会发送。',true);
       noteText.focus(); return;
     }
     if(!validConfig()) {openSettings(); return;}
