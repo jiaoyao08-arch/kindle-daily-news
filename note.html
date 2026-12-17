@@ -1010,7 +1010,12 @@ body.drawing{overflow:hidden;overscroll-behavior:none}
     parts.push(u32be(adler32(raw)));
     return concat(parts);
   }
-  async function encodeGray8Png() {
+  async function encodeGray8Png(id, sec) {
+    // The 8.0 receiver reads the 28-byte Mojing tEXt payload immediately after IHDR.
+    if (!/^\d{13}$/.test(id) || !/^[1-9]\d{0,3}$/.test(sec)) {
+      throw new Error('请检查本机时间和纸条展示时长。');
+    }
+    const info = new TextEncoder().encode('Mojing\0v1 ' + id + ' ' + String(sec).padEnd(4, ' '));
     const rgba = devicePixels();
     const raw = new Uint8Array(H * (W + 1));
     let src = 0, dst = 0;
@@ -1020,7 +1025,9 @@ body.drawing{overflow:hidden;overscroll-behavior:none}
     }
     const ihdr = concat([u32be(W), u32be(H), new Uint8Array([8, 0, 0, 0, 0])]);
     const idat = await zlibCompress(raw);
-    return concat([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), makeChunk('IHDR', ihdr), makeChunk('IDAT', idat), makeChunk('IEND', new Uint8Array(0))]);
+    return concat([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
+      makeChunk('IHDR', ihdr), makeChunk('tEXt', info),
+      makeChunk('IDAT', idat), makeChunk('IEND', new Uint8Array(0))]);
   }
   function bytesToBase64(bytes) {
     let bin = '';
@@ -1063,19 +1070,23 @@ body.drawing{overflow:hidden;overscroll-behavior:none}
       noteText.focus(); return;
     }
     if(!validConfig()) {openSettings(); return;}
-    const repo=savedRepo,token=savedToken,sec=noteSec;
+    const repo=savedRepo,token=savedToken,sec=noteSec,id=Date.now();
+    let imageUploaded=false;
     sending=true; sendBtn.disabled=true;
     status('正在上传纸条…');
     try {
-      const png=await encodeGray8Png();
-      const id=Date.now();
-      // Publish the metadata last; the Kindle polls this small file first.
+      const png=await encodeGray8Png(id,sec);
       await githubPutFile(repo,token,'note.png',bytesToBase64(png),'note '+id);
+      imageUploaded=true;
+      // Older receivers still poll note.json. Publish it only after the PNG is ready.
       const meta=JSON.stringify({id,sec,ts:Math.floor(id/1000)});
       await githubPutFile(repo,token,'note.json',bytesToBase64(new TextEncoder().encode(meta)),'note meta '+id);
-      status('已上传，等待 Kindle 收取。收到后显示 '+sec/60+' 分钟。');
+      status('纸条已上传，Kindle 收到后显示 '+sec/60+' 分钟。此页没有设备回执。');
     } catch(e) {
-      status('未发送成功。'+e.message,true);
+      const message=imageUploaded
+        ? '纸条已上传，墨境 8.0 可收取。此页没有设备回执。旧版同步失败。'
+        : '未发送成功。';
+      status(message+e.message,true);
     } finally {
       sending=false; sendBtn.disabled=!$('fitError').hidden;
     }
